@@ -30,7 +30,7 @@ The ORB notebook detects up to 1,000 features per frame, recovers stereo depth, 
 
 ![Final SLAM and navigation evaluation](media/final-evaluation.png)
 
-The supplied ORB notebook loads `nomad.pth` from a machine-local path. Reproduction therefore requires obtaining compatible weights and updating `MODEL_WEIGHTS`. The architecture notebook remains available to document the earlier `LightNoMaD` fallback run.
+For the real-weight ORB run, set `NOMAD_MODEL_WEIGHTS` to a compatible `nomad.pth` checkpoint. The architecture notebook also accepts `VINT_REPO` for an external Visual Navigation Transformer checkout and remains available to document the earlier `LightNoMaD` fallback run.
 
 ## SLAM v3 result scope
 
@@ -67,6 +67,7 @@ The loop-closure cell detects 65 candidate loop edges across 363 keyframes, but 
 - Set `EUROC_MACHINE_HALL_ROOT` to a directory containing `MH_01_easy/mav0`, `MH_02_easy/mav0`, and `MH_03_medium/mav0`. Without the environment variable, the notebook looks under `datasets/euroc-machine-hall` relative to its working directory.
 - For real-weight navigation, set `MODEL_WEIGHTS` to a compatible `nomad.pth` checkpoint.
 - Install the Python packages in `requirements.txt` and run notebooks from a fresh kernel in order.
+- For the exact SLAM-v3 rerun environment, use `requirements-lock-slam-v3.txt`; dataset sources and the mirror checksum are recorded in `DATASET.md`.
 - Embedded outputs are retained as evidence of the recorded runs; they are not a guarantee that unpinned future dependency versions will reproduce identical values.
 
 ## Repository contents

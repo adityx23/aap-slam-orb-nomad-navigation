@@ -1,86 +1,61 @@
-# AAP-SLAM-ORB + NoMaD Topological Navigation
+# AAP SLAM Evaluation Notebooks
 
-An experimental perception-to-navigation pipeline that builds an ORB-based stereo landmark map on EuRoC MH_01_easy, converts SLAM keyframes into a topological graph, and evaluates goal-conditioned navigation over that graph.
+Executed notebooks covering stereo visual-inertial odometry, ORB frame-to-map SLAM, sparse mapping, loop-closure experiments, topological mapping, and NoMaD-compatible navigation on EuRoC MAV sequences.
 
-![Final SLAM and navigation evaluation](media/final-evaluation.png)
+## Notebook index
 
-## Project at a glance
+| Notebook | Scope | Recorded result |
+|---|---|---|
+| `AAP-SLAM-v3.ipynb` | LK/stereo VO, IMU guidance, bundle adjustment, loop closure, sparse mapping, and multi-sequence evaluation | 0.0305 m ATE on a 200-frame tightly coupled run; approximately 0.23 m on the full 3,630-frame MH_01 run |
+| `AAP_ORB_NoMad.ipynb` | ORB frame-to-map SLAM, topological graph, and navigation using a local `nomad.pth` checkpoint | 0.9002 m SLAM ATE over 3,630 frames; 244 graph nodes; 2.9316 m navigation ATE |
+| `AAP-SLAM-ORB_Architecture.ipynb` | Alternate architecture run with the documented lightweight navigation fallback | 0.9002 m SLAM ATE; 2.9315 m fallback-navigation ATE |
 
-| Area | Implementation |
-|---|---|
-| Dataset | EuRoC MAV MH_01_easy |
-| Visual frontend | Rectified stereo ORB matching and depth recovery |
-| Tracking | Frame-to-map PnP with persistent 3D landmarks |
-| Mapping | Keyframe-based landmark map and topological graph |
-| Navigation | NoMaD-compatible goal-conditioned rollout with LightNoMaD fallback |
-| Evaluation | Aligned ATE, topological hops, trajectory comparison |
+The results above describe different pipelines and evaluation windows. In particular, the 0.0305 m result is a selected 200-frame experiment and should not be interpreted as full-sequence performance.
 
-## Pipeline
+## ORB frame-to-map run
 
-```mermaid
-flowchart LR
-    S["Stereo frames"] --> O["ORB matching"]
-    O --> D["Stereo depth"]
-    D --> T["Frame-to-map PnP"]
-    T --> L["Landmark map"]
-    L --> G["244-node topological graph"]
-    G --> N["Goal-conditioned navigation"]
-    N --> E["Trajectory and ATE evaluation"]
-```
-
-## Stereo frontend
-
-The notebook detects up to 1,000 ORB features per frame, validates rectified stereo correspondences, and triangulates depth. Its setup check found 98 stereo matches with a mean vertical epipolar error of 0.332 px.
+The ORB notebook detects up to 1,000 features per frame, recovers stereo depth, tracks a persistent landmark map using frame-to-map PnP, and subsamples 730 keyframes into a 244-node topological graph.
 
 ![ORB stereo frontend](media/orb-stereo-frontend.png)
 
-## Frame-to-map SLAM
-
-The mapping stage processes 3,630 frames and maintains a persistent landmark map. The aligned SLAM trajectory achieved:
-
 | Metric | Result |
 |---|---:|
-| ATE RMSE | 0.9002 m |
-| Mean ATE | 0.8283 m |
-| Keyframes | 730 |
+| SLAM ATE RMSE | 0.9002 m |
+| SLAM mean ATE | 0.8283 m |
 | Evaluated frames | 3,630 |
+| Keyframes | 730 |
+| Topological nodes | 244 |
+| Navigation ATE RMSE | 2.9316 m |
+| Navigation mean ATE | 2.0196 m |
 
-![Frame-to-map tracking evaluation](media/frame-to-map-evaluation.png)
+![Final SLAM and navigation evaluation](media/final-evaluation.png)
 
-## Topological navigation
+The supplied ORB notebook loads `nomad.pth` from a machine-local path. Reproduction therefore requires obtaining compatible weights and updating `MODEL_WEIGHTS`. The architecture notebook remains available to document the earlier `LightNoMaD` fallback run.
 
-Keyframes are subsampled into a graph of 244 nodes and 396 edges. The orange path below illustrates graph traversal between selected nodes.
+## SLAM v3 result scope
 
-![Topological graph](media/topological-graph.png)
+`AAP-SLAM-v3.ipynb` contains both short-window development experiments and full-sequence evaluation. Its recorded 200-frame tightly coupled run improves aligned ATE from 0.1924 m to 0.0305 m. The full MH_01 evaluation is approximately 0.23 m ATE, while the recorded full-sequence loop-closure experiment increases ATE from 0.2451 m to 0.3125 m. These outcomes are retained to show both successful and unsuccessful optimization experiments.
 
-The attached run evaluates a 354-step navigation rollout:
+## Reproduction notes
 
-| Metric | Result |
-|---|---:|
-| Navigation ATE RMSE | 2.9293 m |
-| Navigation mean ATE | 2.0164 m |
-| Average hops to goal | 27.4 |
-| Minimum hops reached | 1 |
-
-The notebook could not import the full NoMaD package in its recorded runtime and therefore used its documented `LightNoMaD` fallback. These navigation numbers evaluate the fallback path, not a pretrained NoMaD checkpoint; the SLAM results are the stronger validated component.
+- Download the EuRoC MAV sequences separately.
+- Replace the machine-specific `DATASET_PATH` values in the notebooks.
+- For real-weight navigation, set `MODEL_WEIGHTS` to a compatible `nomad.pth` checkpoint.
+- Install the Python packages in `requirements.txt` and run notebooks from a fresh kernel in order.
+- Embedded outputs are retained as evidence of the recorded runs; they are not a guarantee that unpinned future dependency versions will reproduce identical values.
 
 ## Repository contents
 
 ```text
 .
+├── AAP-SLAM-v3.ipynb
+├── AAP-SLAM-ORB_Architecture.ipynb
 ├── AAP_ORB_NoMad.ipynb
 ├── media/
-│   ├── orb-stereo-frontend.png
-│   ├── frame-to-map-evaluation.png
-│   ├── topological-graph.png
-│   └── final-evaluation.png
 ├── requirements.txt
 └── README.md
 ```
 
-The notebook is preserved with its embedded outputs so the recorded pipeline behavior and evaluation figures can be reviewed directly.
-
 ## Technical focus
 
-Stereo vision · ORB descriptors · PnP pose estimation · landmark management · trajectory alignment · topological mapping · goal-conditioned navigation · Python · OpenCV · PyTorch
-
+Stereo vision · LK optical flow · ORB descriptors · PnP · IMU preintegration · bundle adjustment · loop closure · sparse mapping · topological navigation · Python · OpenCV · SciPy · PyTorch
